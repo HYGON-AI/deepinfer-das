@@ -1,107 +1,46 @@
-# DeepInfer
+# DeepInfer DAS
 
-DeepInfer is the high-performance inference framework that powers DeepSeek's large-scale production services. This open-source release provides offline inference with the core features needed for serving at scale.
+DeepInfer DAS 保存面向海光 DCU 部署的 DeepInfer 框架源码基线。使用配套 adapter 和模型插件，即可在原版 DeepInfer 上运行 DeepSeek-V4.1-Flash-Channel-FP8，无需修改框架代码。
 
-Supported models:
+| 组件 | 职责 |
+| --- | --- |
+| DeepInfer DAS | 提供固定版本的推理框架源码 |
+| [adapter-das](https://github.com/HYGON-AI/adapter-das) | 适配设备、算子库和运行时接口 |
+| [deepinfer-plugin-das](https://github.com/HYGON-AI/deepinfer-plugin-das) | 加载 Channel-FP8 权重，提供模型执行策略和启动示例 |
 
-- DeepSeek-V4.1-Flash
+## 版本基线
 
-Supported features:
+本仓基于 DeepSeek-AI/DeepInfer 的 `774ce244b87cc0eb8d4b94ab9f5de2ab22049f01`。部署时使用与该提交配套的镜像、adapter 和模型插件。[上游提交](https://github.com/deepseek-ai/DeepInfer/commit/774ce244b87cc0eb8d4b94ab9f5de2ab22049f01)
 
-- Optimized kernels, model and sampler runtime
-- Parallelism: Attention DP / balanced CP, MoE EP + EPLB
-- DSpark and confidence-scheduled verification
-- SWA bounded replay
-- Asynchronous scheduling (zero-overhead batch scheduler)
-- Batch-invariant inference
-- Deterministic sampling
-- Structured outputs
+双机部署需要 adapter 的外部 worker 支持。已验证组合使用基于 `release/sglang_v0.5.22` 的双机适配提交。[双机 adapter 适配](https://github.com/HYGON-AI/adapter-das/pull/171) · [双机启动参数](https://github.com/HYGON-AI/deepinfer-plugin-das/blob/main/docs/installation.md#双机启动)
 
-<details>
-<summary>Feature details and configuration</summary>
+## 快速开始
 
-- **Optimized kernels:** [FlashMLA](https://github.com/deepseek-ai/FlashMLA), [DeepGEMM](https://github.com/deepseek-ai/DeepGEMM), [DeepEP](https://github.com/deepseek-ai/DeepEP), [TileKernels](https://github.com/deepseek-ai/TileKernels), [DeepSelect](https://github.com/deepseek-ai/DeepSelect), and custom [TileLang kernels](deepinfer/model_executor/layers/tilelang_ops).
-- **DSpark and confidence-scheduled verification:** accelerate decoding with draft tokens and use confidence estimates to schedule verification. Set `DEEPINFER_ENABLE_MTP_VARLEN=1`; `DEEPINFER_USE_NEXTN_DECODE` controls the maximum draft length (default: 5).
-- **Decoder SWA bounded replay:** reduce decoder prefill work by replaying only a bounded suffix. Set `DEEPINFER_YOCO_PREFILL_TRUNCATION_MODE=compact` and `DEEPINFER_YOCO_PREFILL_KEEP_TOKENS=140` for the default V4.1 settings; the retained suffix must cover the SWA window plus the maximum backtracking length.
-- **Asynchronous scheduling:** overlap CPU batch scheduling with device execution. Enabled by default.
-- **Batch-invariant inference:** keep model results identical across different batch compositions. Enable with `DEEPINFER_BATCH_INVARIANT=1` (NVIDIA only).
-- **Deterministic sampling:** produce identical outputs for identical input tokens and sampling parameters. Set `DEEPINFER_BATCH_INVARIANT=1 DEEPINFER_ENABLE_MTP_VARLEN=0` and pass a fixed `seq_seed` to `SamplingParams` (NVIDIA only).
-- **Structured outputs:** constrain generation to a regex, JSON schema, or EBNF grammar. Pass `so_args={"schema_type": ..., "schema": ...}` to `SamplingParams`; see [examples](examples/_structured_output.py).
+在配套镜像中使用本仓作为 DeepInfer 源码目录。准备已安装 adapter 的环境、匹配的原生扩展和 DeepSeek-V4.1-Flash-Channel-FP8 模型权重。[安装与镜像要求](https://github.com/HYGON-AI/deepinfer-plugin-das/blob/main/docs/installation.md)
 
-</details>
+从本仓根目录执行，替换模型路径后运行 Base 示例。
 
-Supported hardware:
+```bash
+export PYTHONPATH="$(pwd)${PYTHONPATH:+:$PYTHONPATH}"
+git clone https://github.com/HYGON-AI/deepinfer-plugin-das.git
+cd deepinfer-plugin-das
+python3 -m pip install -e . --no-deps
 
-- NVIDIA SM100 GPUs
-- Huawei Ascend 950 NPUs
-
-Required for a complete inference service (not included in this release):
-
-- A KV cache system
-- VE/Prefill/Decode disaggregation (most required engine functionality is already implemented)
-- Load balancing across data-parallel replicas for both prefill and decode
-
-## Getting started
-
-### Prerequisites
-
-- Linux
-- GCC >= 13.0
-- Python 3.12
-- CUDA 13 (NVIDIA only)
-- CANN 9.2 (Ascend only)
-
-### Build from source
-
-Before building DeepInfer, please create and activate an empty Python 3.12 environment.
-
-``` bash
-# Use `ascend` instead for the Ascend platform
-# Keep it exported in the environment where you run DeepInfer
-export DEEPINFER_ACCELERATOR=nvidia
-./build.sh
+./examples/deepinfer/deepseek-v4.1-flash-channel-fp8/cp8-ep8/deepinfer-deepseek-v4.1-flash-channel-fp8-cp8-ep8-base.sh \
+  --model-path /path/to/DeepSeek-V4.1-Flash-Channel-FP8 \
+  --prompt "The capital of France is"
 ```
 
-### Offline inference
+## 已验证功能
 
-The default checkpoint, [`deepseek-ai/DeepSeek-V4.1-Flash-1017`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017), is
-downloaded into the Hugging Face cache on the first run; set `DEEPINFER_HF_MODEL_DIR=/path/to/DeepSeek-V4.1-Flash-1017` to
-run from a local copy instead.
+- Base、DSpark 和 DSpark + EPLB 均完成真实文本生成。
+- DSpark + EPLB 的主模型与草稿模型均完成专家重排，重排后继续完成了生成请求。
+- Base 完成单图和双图问答，并按换序后的图片内容作答。
 
-``` bash
-python examples/offline_inference.py
-```
+其他模式的启动方式和图片输入示例见配套插件。[启动示例与 Vision 用法](https://github.com/HYGON-AI/deepinfer-plugin-das#readme)
 
-See [examples](examples/README.md) for details.
+## 上游文档与许可
 
-## Performance benchmarks
+上游原生平台的构建步骤、离线推理、评测说明和引用方式见 [DeepInfer 上游 README](https://github.com/deepseek-ai/DeepInfer/blob/774ce244b87cc0eb8d4b94ab9f5de2ab22049f01/README.md)。本仓沿用上游的 [Apache License 2.0](LICENSE)。
 
-| Prefill | Decode |
-| :---: | :---: |
-| [![Prefill: non-cached input throughput vs. latency](doc/images/prefill_pareto.png)](doc/images/prefill_pareto.png) | [![Decode: output throughput vs. per-user speed](doc/images/decode_pareto.png)](doc/images/decode_pareto.png) |
-
-Measured on 4 SM100 GPUs for prefill and 64 for decode — each within one scale-up domain. To reproduce the benchmarks, see [run_sweep.sh](examples/sweep/run_sweep.sh).
-
-## Evaluation benchmarks
-
-See [eval/README.md](eval/README.md).
-
-## License
-
-DeepInfer is released under the Apache License 2.0. See [LICENSE](LICENSE) for details.
-
-## Acknowledgments
-
-DeepInfer was originally built primarily on [vLLM](https://github.com/vllm-project/vllm), with additional inspiration from [SGLang](https://github.com/sgl-project/sglang) and [TensorRT-LLM](https://github.com/NVIDIA/TensorRT-LLM). We thank their developers.
-
-## Citation
-
-```bibtex
-@misc{deepinfer2026,
-  title = {DeepInfer: High-performance, large-scale inference framework for DeepSeek models},
-  author = {DeepSeek-AI},
-  year = {2026},
-  publisher = {GitHub},
-  howpublished = {\url{https://github.com/deepseek-ai/DeepInfer}},
-}
-```
+DeepInfer 由 DeepSeek-AI 开发，最初以 vLLM 为基础，并参考了 SGLang 和 TensorRT-LLM。原始致谢和引用见上游 README。
