@@ -16,6 +16,12 @@ DeepInfer DAS 保存面向海光 DCU 部署的 DeepInfer 框架源码基线。�
 
 双机部署需要 adapter 的外部 worker 支持。已验证组合使用基于 `release/sglang_v0.5.22` 的双机适配提交。[双机 adapter 适配](https://github.com/HYGON-AI/adapter-das/pull/171) · [双机启动参数](https://github.com/HYGON-AI/deepinfer-plugin-das/blob/main/docs/installation.md#双机启动)
 
+### 试用更新后的源码
+
+- 使用配套镜像里的 HCU DeepEP。双机启动依赖 adapter 固定的 DeepEP 构建，源码树中的 `vendor/DeepEP` 用于上游构建流程。
+- 继续使用为 `774ce244` 构建的 HCU 原生扩展。两个版本用于构建这个扩展的 C++ 源码一致。需要重建时，从 `774ce244` 的干净 checkout 运行 adapter 的构建脚本。[构建脚本](https://github.com/maxiaobetter/adapter-das-fork/blob/c12108f43f3504dd62f380a6d567482dc70b4142/tools/build_deepinfer_extension.py)
+- `DEEPINFER_*` 布尔配置使用 `0` / `1` 或 `false` / `true`。配套 Base、DSpark 和 EPLB YAML 的解析结果与原基线一致。
+
 ## 快速开始
 
 在配套镜像中使用本仓作为 DeepInfer 源码目录。准备已安装 adapter 的环境、匹配的原生扩展和 DeepSeek-V4.1-Flash-Channel-FP8 模型权重。[安装与镜像要求](https://github.com/HYGON-AI/deepinfer-plugin-das/blob/main/docs/installation.md)
