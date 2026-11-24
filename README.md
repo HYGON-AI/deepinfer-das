@@ -10,7 +10,9 @@ DeepInfer DAS 保存面向海光 DCU 部署的 DeepInfer 框架源码基线。�
 
 ## 版本基线
 
-本仓基于 DeepSeek-AI/DeepInfer 的 `774ce244b87cc0eb8d4b94ab9f5de2ab22049f01`。部署时使用与该提交配套的镜像、adapter 和模型插件。[上游提交](https://github.com/deepseek-ai/DeepInfer/commit/774ce244b87cc0eb8d4b94ab9f5de2ab22049f01)
+本分支同步到 DeepSeek-AI/DeepInfer 的 `a679bb86ce36e883a98a97733492b686e5b9a08e`，该更新待 HCU 实测。[当前上游提交](https://github.com/deepseek-ai/DeepInfer/commit/a679bb86ce36e883a98a97733492b686e5b9a08e)
+
+下方启动示例和已验证功能均对应 `774ce244b87cc0eb8d4b94ab9f5de2ab22049f01`。复跑时请使用该提交及其配套镜像、adapter 和模型插件。[已验证的上游提交](https://github.com/deepseek-ai/DeepInfer/commit/774ce244b87cc0eb8d4b94ab9f5de2ab22049f01)
 
 双机部署需要 adapter 的外部 worker 支持。已验证组合使用基于 `release/sglang_v0.5.22` 的双机适配提交。[双机 adapter 适配](https://github.com/HYGON-AI/adapter-das/pull/171) · [双机启动参数](https://github.com/HYGON-AI/deepinfer-plugin-das/blob/main/docs/installation.md#双机启动)
 
@@ -18,7 +20,7 @@ DeepInfer DAS 保存面向海光 DCU 部署的 DeepInfer 框架源码基线。�
 
 在配套镜像中使用本仓作为 DeepInfer 源码目录。准备已安装 adapter 的环境、匹配的原生扩展和 DeepSeek-V4.1-Flash-Channel-FP8 模型权重。[安装与镜像要求](https://github.com/HYGON-AI/deepinfer-plugin-das/blob/main/docs/installation.md)
 
-从本仓根目录执行，替换模型路径后运行 Base 示例。
+从 `774ce244` 的源码目录执行，替换模型路径后运行 Base 示例。
 
 ```bash
 export PYTHONPATH="$(pwd)${PYTHONPATH:+:$PYTHONPATH}"
