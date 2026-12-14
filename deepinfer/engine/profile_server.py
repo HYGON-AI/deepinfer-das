@@ -1,3 +1,4 @@
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Engine 运行时 profiling 的 HTTP 接口，每个 engine 进程一个。
 
 POST /profile 采 num_steps 个 step 并落盘，阻塞到文件写完才返回路径，所以没有停止
@@ -285,7 +286,7 @@ class ProfileManager:
 
     def _start(self, req: _ProfileRequest) -> None:
         """起 profiler。不在这里回结果，等 _finish 采满后再回。"""
-        profiler = torch.profiler.profile()
+        profiler = torch.profiler.profile(with_stack=envs.DEEPINFER_PROFILE_WITH_STACK)
         profiler.start()
         # start 成功后才挂到 self 上，免得起失败留下一个没 start 过的 profiler
         self._profiler = profiler

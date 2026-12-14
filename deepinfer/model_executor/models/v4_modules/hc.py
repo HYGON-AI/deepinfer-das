@@ -1,3 +1,4 @@
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """mHC runtime: mix the `hc_mult`-way residual trunk around every sub-layer, then fold it back.
 
 `HCLayerMixin` runs the pre/post mixing pair around attention and FFN, deferring the post
@@ -97,7 +98,7 @@ class HCLayerMixin(nn.Module):
         _MEGA_MHC_SPLITK_BLOCK_K = 16 * 64
 
         self.use_mega_mhc = (
-            PLATFORM.is_gpu and self.hc_mult == 4 and self.hc_attn_fn.shape[1] % (self.hc_mult * _MEGA_MHC_SPLITK_BLOCK_K) == 0
+            PLATFORM.is_gpu and not PLATFORM.is_hcu and self.hc_mult == 4 and self.hc_attn_fn.shape[1] % (self.hc_mult * _MEGA_MHC_SPLITK_BLOCK_K) == 0
         )
 
     def _attn_hc_modules(self) -> HCSubmodules:

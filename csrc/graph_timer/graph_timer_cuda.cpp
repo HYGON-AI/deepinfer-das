@@ -1,3 +1,4 @@
+// Modified by Hygon Information Technology Co., Ltd., 2026.
 #include "graph_timer.hpp"
 
 #include <functional>
@@ -5,6 +6,13 @@
 #include <cuda_runtime.h>
 
 #include <c10/cuda/CUDAException.h>
+
+#if defined(USE_ROCM)
+// hipify has no mapping for the event-record-with-flags API.
+#define cudaEventRecordExternal hipEventRecordExternal
+#define cudaEventRecordDefault hipEventRecordDefault
+#define cudaEventRecordWithFlags hipEventRecordWithFlags
+#endif
 
 namespace deepinfer::graph_timer {
 

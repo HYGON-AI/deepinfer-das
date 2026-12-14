@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Hygon Information Technology Co., Ltd.
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 # SPDX-License-Identifier: Apache-2.0
 # Derived from vLLM; modified by DeepSeek.
 
@@ -10,6 +12,7 @@ from torch.utils.cpp_extension import CUDA_HOME, BuildExtension, CUDAExtension
 from deep_cluster.hardware import accelerator_kind
 
 IS_NPU = accelerator_kind() == "ascend"
+IS_HCU = accelerator_kind() == "hcu"
 
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -49,6 +52,21 @@ if IS_NPU:
             "cxx": [*CXX_FLAGS, "-fopenmp", "-fvisibility=hidden", "-DWITH_NPU"],
         },
         libraries=COMMON_LIBRARIES,
+        include_dirs=INCLUDE_DIRS,
+    )
+elif IS_HCU:
+    # ROCm torch hipifies the CUDA sources (cuda* -> hip*) when building a CUDAExtension.
+    deepinfer_extension = CUDAExtension(
+        name="deepinfer._C",
+        sources=[
+            *COMMON_SOURCES,
+            "csrc/cuda_utils.cpp",
+            "csrc/graph_timer/graph_timer_cuda.cpp",
+        ],
+        extra_compile_args={
+            "cxx": [*CXX_FLAGS, "-fvisibility=hidden", "-DWITH_HCU"],
+        },
+        libraries=[*COMMON_LIBRARIES, "amdhip64"],
         include_dirs=INCLUDE_DIRS,
     )
 else:

@@ -1,3 +1,4 @@
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Builder for the V4.1 HF inference parameters."""
 
 from __future__ import annotations
@@ -125,6 +126,6 @@ class V41Builder:
                     )
 
             model = HFModelParameters(stage_modules, self.cfg)
-        prepare_meta_fp8(model)
+        prepare_meta_fp8(model, channel_fp8=gpt_cfg.get("channel_fp8", False))
         logger.info(f"V41Builder: built {len(stage_modules)} modules (n_layer={gpt_cfg.num_hidden_layers}, nextn_predict={nextn_predict})")
         return model

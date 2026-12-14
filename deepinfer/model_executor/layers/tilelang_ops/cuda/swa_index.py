@@ -1,10 +1,12 @@
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 from typing import Any
 
 import tilelang
 import tilelang.language as T
+from deepinfer.model_executor.layers.tilelang_ops.common import get_tilelang_target
 
 
-@tilelang.jit(out_idx=None, target="cuda")
+@tilelang.jit(out_idx=None, target=get_tilelang_target())
 def expand_swa_index_tl(width: int) -> Any:
     n = T.dynamic("n")
     rows_per_tile = 4

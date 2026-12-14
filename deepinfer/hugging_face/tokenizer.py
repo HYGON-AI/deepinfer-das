@@ -1,3 +1,4 @@
+# Modified by Hygon Information Technology Co., Ltd., 2026.
 """Load the HF tokenizer and apply the release checkpoint's token policy.
 
 `get_hf_tokenizer` resolves the tokenizer class (checkpoint `auto_map`, native `AutoTokenizer`
@@ -12,6 +13,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+import transformers
 from transformers import AutoTokenizer, LlamaTokenizerFast, PreTrainedTokenizer, PreTrainedTokenizerFast
 from transformers.models.auto.tokenization_auto import get_tokenizer_config
 
@@ -106,6 +108,10 @@ def get_hf_tokenizer(
         file_path = os.path.join(str(tokenizer_name), module_file + ".py")
         tokenizer_class: Any = load_class_from_file(file_path, class_name)
     elif compatibility == "native":
+        tokenizer_class = AutoTokenizer
+    elif int(transformers.__version__.split(".")[0]) >= 5:
+        # transformers 5 rebuilds LlamaTokenizerFast with a SentencePiece Metaspace pipeline, replacing tokenizer.json's
+        # byte-level one (CJK text then encodes to nothing). Its generic backend keeps tokenizer.json and takes add_bos_token.
         tokenizer_class = AutoTokenizer
     else:
         # LlamaTokenizerFast implements the add_bos_token policy.
