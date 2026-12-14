@@ -57,15 +57,20 @@ def import_original(name: str) -> ModuleType:
     else:
         raise ModuleNotFoundError(name)
     module = importlib.util.module_from_spec(spec)
-    _originals[name] = module
     # Submodules (`deep_ep.buffer`, ...) import through the package name, so it must point at the original while it executes.
     redirected = sys.modules.get(name)
     sys.modules[name] = module
     try:
         spec.loader.exec_module(module)
-    finally:
-        if redirected is not None:
+    except BaseException:
+        if redirected is None:
+            sys.modules.pop(name, None)
+        else:
             sys.modules[name] = redirected
+        raise
+    if redirected is not None:
+        sys.modules[name] = redirected
+    _originals[name] = module
     return module
 
 

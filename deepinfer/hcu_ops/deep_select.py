@@ -12,6 +12,7 @@ _interface = import_original("deep_select.interface")
 globals().update({name: getattr(_interface, name) for name in dir(_interface) if not name.startswith("__") and name != "topk"})
 _kernel_topk = _interface.topk
 _ROW_STRIDE_BYTES = 1024
+_NAN_SENTINEL = torch.tensor([0x3F3F3F3F], dtype=torch.int32).view(torch.float32).item()
 
 
 def _kernel_supports(input: torch.Tensor, topk: int, sorted: bool) -> bool:
@@ -69,6 +70,11 @@ def topk(
     if end is not None:
         valid &= cols < end.unsqueeze(1)
     scores = input.float().masked_fill(~valid, float("-inf"))
+    # Upstream contract: the NaN check is always enabled; abort when asked, otherwise write the
+    # 0x3F3F3F3F sentinel the kernel writes into the output instead of aborting.
+    has_nan = bool(torch.isnan(scores).any())
+    if has_nan and abort_when_nan_found:
+        raise RuntimeError("deep_select.topk: NaN found in the input")
     values, indices = torch.topk(scores, k, dim=-1, sorted=sorted or sorted_index)
     found = torch.gather(valid, 1, indices)
     if sorted_index:
@@ -86,4 +92,6 @@ def topk(
     if output_idx is not None:
         output_idx.copy_(indices)
         indices = output_idx
+    if has_nan:
+        values = torch.full_like(values, _NAN_SENTINEL)
     return (values if return_value else None), indices
