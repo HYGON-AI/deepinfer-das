@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Derived from vLLM; modified by DeepSeek.
+
 from __future__ import annotations
 
 import multiprocessing
